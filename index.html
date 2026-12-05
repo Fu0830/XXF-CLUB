@@ -3282,6 +3282,8 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     /* 盖章署名必须在白名单内，否则回落默认 */
     m.stampText = String(m.stampText == null ? '' : m.stampText).trim();
     if (m.stampText.length > STAMP_MAX) m.stampText = m.stampText.slice(0, STAMP_MAX);
+    /* 没设过署名就落到默认（香香饭），旧缓存里的空值也一并补上 */
+    if (!m.stampText) m.stampText = DEFAULTS.stampText;
     if (!Array.isArray(m.items) || !m.items.length) {
       m.items = DEFAULTS.items.map(function (x) { return Object.assign({}, x); });
     } else {
@@ -4758,7 +4760,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     name: '小满',
     tail: '',
     stampOn: true,
-    stampText: '',
+    stampText: '香香饭',
     character: 'kitty',
     logoImg: '',
     bgImg: '',
