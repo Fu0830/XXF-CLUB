@@ -926,7 +926,8 @@ body[data-view="ticket"] #panelWallet{ display:none; }
 
 /* ===== 通用点线账目行（奶油 / 格框共用） ===== */
 .tk-ledger{ margin: 10px 0 4px; }
-.tk-ledger-head{ position:relative; display:flex; align-items:center; justify-content:center; gap:10px; font-size:12px; font-weight:600; letter-spacing:.18em; color:var(--tk-deep); }
+.tk-ledger-head{ position:relative; display:flex; align-items:center; justify-content:center; gap:10px; padding-right:104px; font-size:12px; font-weight:600; letter-spacing:.14em; color:var(--tk-deep); }
+.tk-ledger-head>span{ flex:0 0 auto; white-space:nowrap; }
 .tk-ledger-head::before, .tk-ledger-head::after{ content:""; flex:1 1 auto; border-top:1px dashed var(--tk-hair); }
 .tk-ledger-head .tk-stamp{ position:absolute; right:0; top:50%; transform:translateY(-50%); }
 .tk-ledger-note{ text-align:center; font-size:9.5px; color:var(--tk-ink-3); margin:6px 0 2px; }
