@@ -1437,7 +1437,7 @@ body[data-view="ticket"] #panelWallet{ display:none; }
       <div class="paper-mask is-fed" id="paperMask">
         <div class="tear-seam" aria-hidden="true"></div>
         <div class="paper-track">
-          <div class="slip" id="slip"></div>
+          <div class="slip" id="slip"><div id="bootHint" style="padding:48px 16px;text-align:center;color:#a08a92;font-size:13px;line-height:1.9">正在准备小票…<br><span style="font-size:11px;opacity:.7">若长时间停留在此，请下拉刷新页面</span></div></div>
         </div>
       </div>
     </div>
@@ -2813,8 +2813,10 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     var totalInput = $('#total');
     if (totalInput) totalInput.placeholder = fmt(autoTotal());
     var manual = state.total.trim() !== '';
-    $('#totalNote').textContent = manual ? '已手动填写合计' : '按明细自动汇总';
-    $('#totalReset').hidden = !manual;
+    var totalNoteEl = $('#totalNote');
+    if (totalNoteEl) totalNoteEl.textContent = manual ? '已手动填写合计' : '按明细自动汇总';
+    var totalResetEl = $('#totalReset');
+    if (totalResetEl) totalResetEl.hidden = !manual;
     var paidInput = $('#paid');
     if (paidInput) paidInput.placeholder = fmt(afterDiscount());
   }
@@ -4258,6 +4260,19 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     if (val) val.textContent = pct + '%';
   }
   /* ---------- 绑定 ---------- */
+  /* 安全绑定：元素不存在时跳过，绝不中断后续绑定 */
+  function on(sel, ev, fn, opt) {
+    try {
+      var els = document.querySelectorAll(sel);
+      for (var i = 0; i < els.length; i++) els[i].addEventListener(ev, fn, opt);
+      return els[0] || null;
+    } catch (e) { return null; }
+  }
+  function bootStep(name, fn) {
+    try { fn(); } catch (e) {
+      try { console.error('[boot] ' + name + ' failed:', e && e.message); } catch (_) {}
+    }
+  }
   function bind() {
     /* ---------- 徽章头像 ---------- */
     function compressLogo(file, done) {
@@ -4279,8 +4294,8 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       img.onerror = function () { URL.revokeObjectURL(url); toast('图片读取失败，请换一张'); };
       img.src = url;
     }
-    $('#logoUploadBtn').addEventListener('click', function () { $('#logoFile').click(); });
-    $('#logoFile').addEventListener('change', function (e) {
+    on('#logoUploadBtn', 'click', function () { $('#logoFile').click(); });
+    on('#logoFile', 'change', function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       compressLogo(f, function (dataUrl) {
@@ -4290,7 +4305,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       });
       e.target.value = '';
     });
-    $('#logoClearBtn').addEventListener('click', function () {
+    on('#logoClearBtn', 'click', function () {
       state.logoImg = '';
       refreshLogoUI(); renderSlip(); save();
       toast('已恢复默认徽章');
@@ -4331,8 +4346,8 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       img.onerror = function () { URL.revokeObjectURL(url); toast('图片读取失败，请换一张'); };
       img.src = url;
     }
-    $('#themeUploadBtn').addEventListener('click', function () { $('#themeFile').click(); });
-    $('#themeFile').addEventListener('change', function (e) {
+    on('#themeUploadBtn', 'click', function () { $('#themeFile').click(); });
+    on('#themeFile', 'change', function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       var isAnimated = /gif|webp|apng/.test((f.type || '').toLowerCase());
@@ -4344,14 +4359,14 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       });
       e.target.value = '';
     });
-    $('#themeClearBtn').addEventListener('click', function () {
+    on('#themeClearBtn', 'click', function () {
       state.themeImg = '';
       state.themeName = '';
       themeGif = null;
       refreshThemeUI(); renderSlip(); save();
       toast('已恢复默认角色');
     });
-    $('#themeName').addEventListener('input', function () {
+    on('#themeName', 'input', function () {
       state.themeName = this.value;
       renderSlip(); save();
     });
@@ -4467,11 +4482,11 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       cropCloseSheet();
       if (done) done(dataUrl);
     }
-    $('#cropClose').addEventListener('click', cropCloseSheet);
-    $('#cropCancel').addEventListener('click', cropCloseSheet);
-    $('#cropOk').addEventListener('click', cropConfirm);
-    $('#bgUploadBtn').addEventListener('click', function () { $('#bgFile').click(); });
-    $('#bgFile').addEventListener('change', function (e) {
+    on('#cropClose', 'click', cropCloseSheet);
+    on('#cropCancel', 'click', cropCloseSheet);
+    on('#cropOk', 'click', cropConfirm);
+    on('#bgUploadBtn', 'click', function () { $('#bgFile').click(); });
+    on('#bgFile', 'change', function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       cropOpen(f, function (dataUrl) {
@@ -4482,12 +4497,12 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       });
       e.target.value = '';
     });
-    $('#bgClearBtn').addEventListener('click', function () {
+    on('#bgClearBtn', 'click', function () {
       state.bgImg = '';
       refreshBgUI(); renderSlip(); save();
       toast('已恢复默认背景');
     });
-    $('#bgOpacity').addEventListener('input', function () {
+    on('#bgOpacity', 'input', function () {
       state.bgOpacity = Math.min(1, Math.max(0.1, Number(this.value) / 100));
       var pct = Math.round(state.bgOpacity * 100);
       var val = $('#bgOpacityVal'); if (val) val.textContent = pct + '%';
@@ -4495,7 +4510,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       if (img) img.style.opacity = state.bgOpacity;
       save();
     });
-    $('#items').addEventListener('input', function (e) {
+    on('#items', 'input', function (e) {
       var card = e.target.closest('.item-card');
       var k = e.target.dataset.k;
       if (!card || !k) return;
@@ -4509,7 +4524,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       }
       renderSlip(); save();
     });
-    $('#items').addEventListener('click', function (e) {
+    on('#items', 'click', function (e) {
       var segBtn = e.target.closest('.role-seg button');
       if (segBtn) {
         var segCard = segBtn.closest('.item-card');
@@ -4542,13 +4557,13 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       state.items.splice(Number(del.dataset.del), 1);
       renderItems(); renderSlip(); save();
     });
-    $('#addItem').addEventListener('click', function () {
+    on('#addItem', 'click', function () {
       state.items.push({ type: '', sub: '', role: 'peipei', name: '', note: '', qty: '1', amt: '', discount: '100' });
       renderItems(); renderSlip(); save();
       var last = $('#items').lastElementChild;
       if (last) { $('[data-k=name]', last).focus(); }
     });
-    $('#clearItems').addEventListener('click', function () {
+    on('#clearItems', 'click', function () {
       /* 清空所有点单项目，并重置合计/实付/折扣/余额 */
       state.items = [{ type: '', sub: '', role: 'peipei', name: '', note: '', qty: '1', amt: '', discount: '100' }];
       state.total = '';
@@ -4561,7 +4576,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       toast('已清空点单项目与结算内容');
     });
 
-    $('#name').addEventListener('input', function () {
+    on('#name', 'input', function () {
       var card = activeCard();
       if (card) { card.name = $('#name').value.trim(); renderWallet(); }
     });
@@ -4571,25 +4586,25 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
         renderSlip(); save();
       });
     });
-    $('#cur').addEventListener('change', function (e) {
+    on('#cur', 'change', function (e) {
       state.cur = e.target.value;
       $$('[data-cur]').forEach(function (el) { el.textContent = state.cur; });
       renderSlip(); save();
     });
 
-    $('#total').addEventListener('input', function (e) {
+    on('#total', 'input', function (e) {
       state.total = e.target.value; renderSlip(); save();
     });
-    $('#totalReset').addEventListener('click', function () {
+    on('#totalReset', 'click', function () {
       state.total = ''; $('#total').value = ''; renderSlip(); save();
     });
-    $('#paid').addEventListener('input', function (e) {
+    on('#paid', 'input', function (e) {
       state.paid = e.target.value; renderSlip(); save();
     });
-    $('#discount').addEventListener('input', function (e) {
+    on('#discount', 'input', function (e) {
       state.discount = e.target.value; renderSlip(); save();
     });
-    $('#balance').addEventListener('input', function (e) {
+    on('#balance', 'input', function (e) {
       if (activeCard()) return;
       state.cashBalance = e.target.value; renderSlip(); save();
     });
@@ -4601,7 +4616,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       syncDiscountModeUI(); renderItems(); renderSlip(); save();
     });
 
-    $('#charGrid').addEventListener('click', function (e) {
+    on('#charGrid', 'click', function (e) {
       var b = e.target.closest('.char-btn');
       if (!b) return;
       state.character = b.dataset.ch;
@@ -4614,7 +4629,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       toast('已换成「' + CHARS[state.character].name + '」主题');
     });
 
-    $('#shapeRow').addEventListener('click', function (e) {
+    on('#shapeRow', 'click', function (e) {
       var b = e.target.closest('.shape-btn');
       if (!b) return;
       state.dotShape = b.dataset.shape;
@@ -4622,22 +4637,22 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       toast('已切换「' + (b.querySelector('span') ? b.querySelector('span').textContent : '') + '」纹理');
     });
 
-    $('#dotSize').addEventListener('input', function (e) {
+    on('#dotSize', 'input', function (e) {
       state.dotScale = Number(e.target.value);
       applyTheme(); save();
     });
-    $('#dotSizeReset').addEventListener('click', function () {
+    on('#dotSizeReset', 'click', function () {
       state.dotScale = 1;
       applyTheme(); save();
       toast('波点大小已复位');
     });
-    $('#swatches').addEventListener('click', function (e) {
+    on('#swatches', 'click', function (e) {
       var b = e.target.closest('.swatch');
       if (!b) return;
       state.hue = Number(b.dataset.hue);
       applyTheme(); renderSlip(); save();
     });
-    $('#hue').addEventListener('input', function (e) {
+    on('#hue', 'input', function (e) {
       state.hue = Number(e.target.value);
       document.documentElement.style.setProperty('--hue', state.hue);
       renderSlip();
@@ -4646,16 +4661,16 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       });
       save();
     });
-    $('#nightBtn').addEventListener('click', function () {
+    on('#nightBtn', 'click', function () {
       state.night = !state.night;
       applyTheme(); save();
     });
-    $('#dotToggle').addEventListener('click', function () {
+    on('#dotToggle', 'click', function () {
       state.dotOn = !state.dotOn;
       this.setAttribute('aria-pressed', String(state.dotOn));
       applyTheme(); renderSlip(); save();
     });
-    $('#styleGrid').addEventListener('click', function (e) {
+    on('#styleGrid', 'click', function (e) {
       var b = e.target.closest('.style-btn');
       if (!b) return;
       state.style = b.dataset.style;
@@ -4664,16 +4679,16 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
       toast('已换成「' + (s ? s.name : '经典') + '」小票样式');
     });
 
-    $('#printBtn').addEventListener('click', printWithPosition);
-    $('#navTicket').addEventListener('click', function () { switchTab('ticket'); });
-    $('#navWallet').addEventListener('click', function () { switchTab('wallet'); });
-    $('#rechargeBtn').addEventListener('click', doRecharge);
-    $('#newCardBtn').addEventListener('click', newCard);
-    $('#setCardDiscountBtn').addEventListener('click', setCardDiscount);
-    $('#editBalanceBtn').addEventListener('click', editBalance);
-    $('#editTotalRechargeBtn').addEventListener('click', editTotalRecharge);
-    $('#editTotalConsumeBtn').addEventListener('click', editTotalConsume);
-    $('#deleteCardBtn').addEventListener('click', deleteCard);
+    on('#printBtn', 'click', printWithPosition);
+    on('#navTicket', 'click', function () { switchTab('ticket'); });
+    on('#navWallet', 'click', function () { switchTab('wallet'); });
+    on('#rechargeBtn', 'click', doRecharge);
+    on('#newCardBtn', 'click', newCard);
+    on('#setCardDiscountBtn', 'click', setCardDiscount);
+    on('#editBalanceBtn', 'click', editBalance);
+    on('#editTotalRechargeBtn', 'click', editTotalRecharge);
+    on('#editTotalConsumeBtn', 'click', editTotalConsume);
+    on('#deleteCardBtn', 'click', deleteCard);
     function selectCard(id) {
       state.activeCardId = id;
       var card = activeCard();
@@ -4688,25 +4703,25 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     ['#cashBtn', '#cashBtnTicket'].forEach(function (id) {
       var b = $(id); if (b) b.addEventListener('click', function () { selectCard(CASH_ID); });
     });
-    $('#exportWalletBtn').addEventListener('click', exportWallet);
-    $('#importWalletBtn').addEventListener('click', function () { $('#importWalletFile').click(); });
-    $('#importWalletFile').addEventListener('change', function (e) { if (e.target.files && e.target.files[0]) importWallet(e.target.files[0]); e.target.value = ''; });
-    $('#confirmCancel').addEventListener('click', closeConfirm);
-    $('#confirmOk').addEventListener('click', function () { var cb = confirmCb; closeConfirm(); if (cb) cb(); });
-    $('#confirmSheet').addEventListener('click', function (e) { if (e.target === this) closeConfirm(); });
-    $('#saveClose').addEventListener('click', closeSheet);
-    $('#saveSheet').addEventListener('click', function (e) { if (e.target && e.target.id === 'saveSheet') closeSheet(); });
+    on('#exportWalletBtn', 'click', exportWallet);
+    on('#importWalletBtn', 'click', function () { $('#importWalletFile').click(); });
+    on('#importWalletFile', 'change', function (e) { if (e.target.files && e.target.files[0]) importWallet(e.target.files[0]); e.target.value = ''; });
+    on('#confirmCancel', 'click', closeConfirm);
+    on('#confirmOk', 'click', function () { var cb = confirmCb; closeConfirm(); if (cb) cb(); });
+    on('#confirmSheet', 'click', function (e) { if (e.target === this) closeConfirm(); });
+    on('#saveClose', 'click', closeSheet);
+    on('#saveSheet', 'click', function (e) { if (e.target && e.target.id === 'saveSheet') closeSheet(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
-    $('#savePngBtn').addEventListener('click', savePng);
-    $('#saveVideoBtn').addEventListener('click', saveVideo);
-    $('#saveGifBtn').addEventListener('click', saveGif);
+    on('#savePngBtn', 'click', savePng);
+    on('#saveVideoBtn', 'click', saveVideo);
+    on('#saveGifBtn', 'click', saveGif);
     document.querySelectorAll('.bgm-preset').forEach(function (btn) {
       btn.addEventListener('click', function () { loadPresetBgm(+btn.dataset.preset); });
     });
-    $('#bgmUploadBtn').addEventListener('click', function () { $('#bgmFile').click(); });
-    $('#bgmPreviewBtn').addEventListener('click', togglePreview);
-    $('#bgmClearBtn').addEventListener('click', clearBgm);
-    $('#bgmFile').addEventListener('change', function (e) {
+    on('#bgmUploadBtn', 'click', function () { $('#bgmFile').click(); });
+    on('#bgmPreviewBtn', 'click', togglePreview);
+    on('#bgmClearBtn', 'click', clearBgm);
+    on('#bgmFile', 'change', function (e) {
       var f = e.target.files && e.target.files[0];
       if (f) loadBgmFile(f);
       e.target.value = '';
@@ -4856,19 +4871,20 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
 
   /* ---------- 启动 ---------- */
   var state = load();
-  buildChars();
-  buildSwatches();
-  buildShapeRow();
-  buildStyles();
-  applyTheme();
-  syncStyles();
-  syncForm();
-  renderItems();
-  renderSlip();
-  bind();
-  bindStampSelect();
-  refreshLogoUI();
-  refreshBgUI();
+  bootStep('buildChars', buildChars);
+  bootStep('buildSwatches', buildSwatches);
+  bootStep('buildShapeRow', buildShapeRow);
+  bootStep('buildStyles', buildStyles);
+  bootStep('applyTheme', applyTheme);
+  bootStep('syncStyles', syncStyles);
+  bootStep('syncForm', syncForm);
+  bootStep('renderItems', renderItems);
+  bootStep('renderSlip', renderSlip);
+  bootStep('bind', bind);
+  bootStep('bindStampSelect', bindStampSelect);
+  bootStep('refreshLogoUI', refreshLogoUI);
+  bootStep('refreshBgUI', refreshBgUI);
+  bootStep('paintDotLayer', paintDotLayer);
 })();
 </script>
 </body>
